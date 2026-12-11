@@ -8,6 +8,9 @@ InitGui.py  ->  kedicad/ui/dock.py  ->  kedicad/conversation.py
                                          |-> kedicad/transport/   (claude.exe, stream-json)
                                          |-> kedicad/execution/   (run, verify, measure)
                                          '-> kedicad/context/     (document -> text)
+
+kedicad/saglayicilar.py   catalog: which provider/model answers
+kedicad/gecidevi.py       local Anthropic-format gateway (LiteLLM), non-Claude only
 ```
 
 **Layer rule:** only `kedicad/ui/` imports QtWidgets. `execution/` and
@@ -34,6 +37,18 @@ InitGui.py  ->  kedicad/ui/dock.py  ->  kedicad/conversation.py
   is not the AI's.
 - **Backups.** Before the first AI change in a document a copy is saved to
   `.kedicad-backups/`.
+- **The CLI is the agent loop; the provider is swappable.** KediCAD drives the
+  Claude Code CLI, which speaks only the Anthropic API. Claude and any
+  user-supplied `ANTHROPIC_BASE_URL` go direct; Copilot, OpenCode Go, DeepSeek
+  and OpenRouter go through a local LiteLLM gateway started by the addon
+  (`gecidevi.py`). `--model` is a constant `claude-*` name behind the gateway,
+  so the mapping cannot drift with a CLI release.
+- **Consent names the actual provider.** The consent signature covers the
+  service, so switching provider asks again (`izin.servis_adi()`).
+
+Providers and the Linux port are documented in depth in
+[docs/DESIGN.md](docs/DESIGN.md); end-user steps are in
+[docs/USER-GUIDE.md](docs/USER-GUIDE.md).
 
 ## Tests
 

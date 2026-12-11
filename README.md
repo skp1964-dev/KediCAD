@@ -5,6 +5,11 @@
 > **Windows 10 / 11, Linux and macOS.** Linux works via `install.sh` and finds
 > `claude` on `PATH`; macOS is expected to work but is not verified yet
 > ([#1](https://github.com/furkanbulus123/KediCAD/issues/1)).
+>
+> **This fork also chooses the provider:** Claude, GitHub Copilot, OpenCode Go,
+> DeepSeek or OpenRouter, picked per install from the panel.
+> **User guide:** [docs/USER-GUIDE.md](docs/USER-GUIDE.md) ·
+> **Design notes:** [docs/DESIGN.md](docs/DESIGN.md)
 
 https://github.com/user-attachments/assets/2cfa3f8e-b67b-40ed-ae7c-c576d6d24644
 
@@ -147,6 +152,11 @@ add models faster than an addon release; set `ProviderModel` in
 **Fast / Deep** still controls how much the model thinks, where the provider
 supports it. Token and cost figures come from whatever the provider reports;
 through a gateway they can be incomplete.
+
+Per-provider setup, keys, troubleshooting and the exact credential search order
+are in **[docs/USER-GUIDE.md](docs/USER-GUIDE.md)**. The reasoning behind the
+gateway, the constant wire-model name and the consent change is in
+**[docs/DESIGN.md](docs/DESIGN.md)**.
 
 ## Privacy
 

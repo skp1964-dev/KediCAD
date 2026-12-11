@@ -132,6 +132,27 @@ try:
     finally:
         _ayar.yaz("ProviderModel", _eski)
 
+    # -------------------------------------------------------------- consent
+    bolum("veri paylasim izni saglayiciya bagli")
+    from kedicad import izin as _izin
+
+    _eski_onay = _ayar.metin("ProviderModel")
+    try:
+        _ayar.saglayici_ayarla("anthropic", "opus")
+        _i1 = _izin.imza()
+        _s1 = _izin.soru_metni()
+        kontrol("Claude metni Anthropic diyor", "Anthropic" in _s1, _s1[:80])
+        _ayar.saglayici_ayarla("opencode", "glm-5.3-flash")
+        _i2 = _izin.imza()
+        _s2 = _izin.soru_metni()
+        kontrol("saglayici degisince imza degisir (yeniden izin)",
+                _i1 != _i2, (_i1, _i2))
+        kontrol("metin yeni saglayiciyi adlandiriyor",
+                "OpenCode Go" in _s2, _s2[:120])
+        kontrol("metin modeli de soyluyor", "glm-5.3-flash" in _s2, _s2[:120])
+    finally:
+        _ayar.yaz("ProviderModel", _eski_onay)
+
     # ------------------------------------------------------------ credentials
     bolum("API anahtarlari")
     with tempfile.TemporaryDirectory() as td:
