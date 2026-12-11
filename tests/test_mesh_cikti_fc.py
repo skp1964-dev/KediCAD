@@ -373,7 +373,9 @@ s = yurutucu.calistir(
     "import Measure\n"
     "print('numpy', numpy.__version__, 'scipy', scipy.__version__)", "kutuphane")
 kontrol("numpy + scipy + Measure FreeCAD icinde var", s.basarili, s.hata_izi)
-kontrol("surumler okundu", "numpy 1." in s.cikti, s.cikti)
+# Version-agnostic: FreeCAD 1.1 bundled numpy 1.x, 27.x bundles numpy 2.x.
+# What matters is that the versions were actually read back.
+kontrol("surumler okundu", "numpy " in s.cikti and "scipy " in s.cikti, s.cikti)
 
 # YATIK nesne: eksene hizali bbox YALAN soyler, kendi ekseni dogruyu.
 _yatik_kati = Part.makeBox(30, 10, 5)
