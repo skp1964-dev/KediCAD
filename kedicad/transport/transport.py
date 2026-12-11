@@ -66,7 +66,7 @@ from dataclasses import dataclass, field
 
 from PySide import QtCore
 
-from .. import config, izin, locate, log
+from .. import config, gecidevi, izin, locate, log, saglayicilar
 from .process import ClaudeProcess
 
 # Output contract. The LONG guide lives in workspace/CLAUDE.md (the CLI loads
@@ -747,6 +747,12 @@ SISTEM_SOZLESMESI = (
 )
 
 
+def _model_arg() -> str:
+    """The value for `--model`: the provider decides it (see saglayicilar)."""
+    kimlik, model = config.saglayici_secimi()
+    return saglayicilar.cli_modeli(kimlik, model)
+
+
 def _brief_yolu():
     """The FreeCAD API brief the model reads (workspace/CLAUDE.md).
 
@@ -1047,6 +1053,10 @@ class KaliciTransport(ClaudeTransport):
         except locate.BulunamadiHatasi as e:
             self._turu_iptal_et(str(e))
             return
+        except gecidevi.GecideviHatasi as e:
+            # Already a sentence for the user (no key, no login, no litellm).
+            self._turu_iptal_et(str(e))
+            return
         except Exception as e:
             self._turu_iptal_et(f"could not send request: {e}")
             return
@@ -1083,7 +1093,7 @@ class KaliciTransport(ClaudeTransport):
             # it the CLI rejects the command.
             "--verbose",
             "--include-partial-messages",
-            "--model", config.model(),
+            "--model", _model_arg(),
             # The AI has no file access OF ITS OWN. This is a stronger
             # guarantee than any AST scan: the only thing that touches the
             # disk is code the user pressed Run on in the panel.

@@ -126,6 +126,19 @@ _RENK = {
 }
 
 
+def _secim_etiketi() -> str:
+    """Provider + model for the status line (the exact id, not the label)."""
+    from kedicad import saglayicilar
+
+    kimlik, model = config.saglayici_secimi()
+    return saglayicilar.model_etiketi(kimlik, model)
+
+
+def _kisa_ad(ad: str) -> str:
+    """Short provider name for the narrow model box (full name in tooltip)."""
+    return {"GitHub Copilot": "Copilot", "OpenCode Go": "OpenCode"}.get(ad, ad)
+
+
 class SaranEtiket(QtWidgets.QTextEdit):
     """A text box — its content CANNOT OVERFLOW to the RIGHT of the panel. A hard limit.
 
@@ -480,25 +493,58 @@ class KediCADPanel(QtWidgets.QWidget):
         return c
 
     def _model_secici(self) -> QtWidgets.QComboBox:
-        """Speed/reliability trade-off. The measured numbers are in config.MODELLER."""
+        """WHICH SERVICE ANSWERS: provider + model in one box.
+
+        The catalog lives in saglayicilar.py (Claude, GitHub Copilot,
+        OpenCode Go, DeepSeek, OpenRouter). The box shows a SHORT
+        "Provider · Model" because the top row sets the panel's minimum
+        width (measured: the old two-entry box alone cost 102-186 px); the
+        provider's note and the exact model id are on the tooltip.
+        """
+        from kedicad import saglayicilar
+
         kutu = QtWidgets.QComboBox()
-        simdiki = config.model()
-        for i, (deger, kisa, tam, ipucu) in enumerate(config.MODELLER):
-            # The box shows the SHORT label (for space, see _arac_cubugu);
-            # the full label is on the first line of the tooltip.
-            kutu.addItem(kisa, deger)
-            kutu.setItemData(i, tam + "\n" + ipucu, QtCore.Qt.ToolTipRole)
-            if deger == simdiki:
-                kutu.setCurrentIndex(i)
-        kutu.setToolTip("Speed / reliability trade-off.\n"
-                        "Applies from the next message "
-                        "(context is kept).")
+        # Long item text must not widen the panel: cap the box and keep the
+        # full text in the tooltip.
+        kutu.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        kutu.setMinimumContentsLength(12)
+        kimlik, secili = config.saglayici_secimi()
+        ilk = True
+        for s in saglayicilar.SAGLAYICILAR:
+            if not ilk:
+                kutu.insertSeparator(kutu.count())
+            ilk = False
+            for mid, etiket in s.modeller:
+                kod = saglayicilar.secim_kodu(s.kimlik, mid)
+                kutu.addItem(f"{_kisa_ad(s.ad)} · {etiket}", kod)
+                i = kutu.count() - 1
+                ipucu = f"{s.ad} · {mid}\n{s.not_}".strip()
+                if s.kimlik == "anthropic":
+                    for deger, kisa, tam, not_ in config.MODELLER:
+                        if deger == mid:
+                            ipucu = f"{tam}\n{not_}"
+                kutu.setItemData(i, ipucu, QtCore.Qt.ToolTipRole)
+                if s.kimlik == kimlik and mid == secili:
+                    kutu.setCurrentIndex(i)
+        kutu.setToolTip("Which service and model answer.\n"
+                        "Applies from the next message (context is kept).")
         kutu.currentIndexChanged.connect(self._model_degisti)
         self.model_secici = kutu
         return kutu
 
     def _model_degisti(self, i: int) -> None:
-        config.modeli_ayarla(self.model_secici.itemData(i))
+        from kedicad import gecidevi, saglayicilar
+
+        kod = self.model_secici.itemData(i)
+        if not kod:
+            return                      # separator
+        kimlik, model = saglayicilar.secim_coz(kod)
+        config.saglayici_ayarla(kimlik, model)
+        # A different provider/model means a different gateway config, so the
+        # gateway must not survive the switch; the CLI process is restarted
+        # by _ayar_uygula below.
+        gecidevi.durdur()
         self._ayar_uygula("Model", self.model_secici.currentText())
 
     def _efor_secici(self) -> QtWidgets.QComboBox:
@@ -612,7 +658,7 @@ class KediCADPanel(QtWidgets.QWidget):
         # the welcome was eating half of the chat's first screen.
         self.mesaj_ekle(
             "sistem",
-            f"KediCAD ready · {config.model()} · claude {s}\n"
+            f"KediCAD ready · {_secim_etiketi()} · claude {s}\n"
             "Describe what you want — e.g. “make a 10 mm cube”.")
 
     # -- events ------------------------------------------------------------

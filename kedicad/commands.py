@@ -151,11 +151,54 @@ class IzniGeriAl:
         return izin.verildi_mi()
 
 
+class SaglayiciAnahtari:
+    """Menu: paste the API key for OpenCode Go / DeepSeek / OpenRouter.
+
+    Asked for inside FreeCAD (the Addon Index rules) and stored 0600 in the
+    addon's user-data folder, never in user.cfg. GitHub Copilot needs no key:
+    it reuses the GitHub sign-in already on the machine.
+    """
+
+    def GetResources(self):
+        return {
+            "Pixmap": _ikon("kedicad.svg"),
+            "MenuText": "Model API key...",
+            "ToolTip": "Paste the API key for OpenCode Go, DeepSeek or "
+                       "OpenRouter (Copilot uses your GitHub sign-in)",
+        }
+
+    def Activated(self):
+        from PySide import QtWidgets
+
+        from . import config, saglayicilar
+
+        adaylar = [s for s in saglayicilar.SAGLAYICILAR if s.anahtar_gerekli]
+        adlar = [s.ad for s in adaylar]
+        secili, tamam = QtWidgets.QInputDialog.getItem(
+            Gui.getMainWindow(), "KediCAD", "Provider:", adlar, 0, False)
+        if not tamam:
+            return
+        s = adaylar[adlar.index(secili)]
+        mevcut = config.anahtar(s.kimlik)
+        deger, tamam = QtWidgets.QInputDialog.getText(
+            Gui.getMainWindow(), "KediCAD",
+            f"{s.ad} API key\n({s.anahtar_ortami} also works):",
+            QtWidgets.QLineEdit.Password, mevcut)
+        if not tamam:
+            return
+        config.anahtar_yaz(s.kimlik, deger)
+        log.bilgi(f"{s.ad}: API key {'saved' if deger.strip() else 'cleared'}")
+
+    def IsActive(self):
+        return True
+
+
 KOMUTLAR = (
     ("KediCAD_ShowPanel", PaneliGoster()),
     ("KediCAD_UndoLastAIChange", SonAiDegisikliginiGeriAl()),
     ("KediCAD_ShowEverywhere", HerYerdeGoster()),
     ("KediCAD_WithdrawConsent", IzniGeriAl()),
+    ("KediCAD_ProviderKey", SaglayiciAnahtari()),
 )
 
 # What goes on the workbench's own toolbar (the setting lives in the menu).
