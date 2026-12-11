@@ -19,6 +19,8 @@ konarak kurulmali; sonra konursa platform eklentisi secilmis olur.
 import os
 import sys
 
+import FreeCAD as App  # noqa: E402  (freecadcmd no longer injects App/Gui)
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -136,9 +138,19 @@ saran.show()
 
 def _satirlar(w, genislik):
     """Verilen genislikte GERCEK satirlar: (satir sayisi, en genis satir)."""
-    w.resize(genislik, 200)
+    # resize() ALONE IS NOT ENOUGH: Qt defers the geometry change of a shown
+    # QTextEdit and processEvents() can return before it lands. Measured on
+    # Linux/offscreen with Qt 6.11: the widget kept the PREVIOUS width for one
+    # iteration, so 140 px was measured at the 220 px layout. Pinning the
+    # width makes the change take effect immediately on every platform.
+    w.setFixedWidth(genislik)
     app.processEvents()
     d = w.document()
+    # Deterministic layout: Qt defers the widget's resize event on some
+    # platforms (measured on Linux/offscreen with Qt 6.11 — the widget kept the
+    # previous width, so 140 px was measured with the 220 px layout). Pinning
+    # the document width ourselves removes the dependency on event timing.
+    d.setTextWidth(genislik)
     b, en_genis, adet = d.begin(), 0.0, 0
     while b.isValid():
         lay = b.layout()

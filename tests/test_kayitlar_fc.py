@@ -209,10 +209,16 @@ kontrol("belge acikken durum ACIK", d["durum"] == kayitlar.DURUM_ACIK,
 kontrol("acik dalinda belge nesnesi geliyor", d["belge"] is _yeniden)
 
 # Yol yazimi farkliysa da ayni dosya sayilmali (Windows: buyuk/kucuk harf).
-_gunluk_yaz("2026-08-30_harf.txt", "S14Model", _BELGE_YOLU.upper())
-kontrol("buyuk/kucuk harf ayni dosyayi ayirmiyor",
-        kayitlar.belge_durumu(_kayit("2026-08-30_harf.txt"))["durum"]
-        == kayitlar.DURUM_ACIK)
+# Linux/macOS dosya sistemleri harf DUYARLI: orada "C:\X" ve "C:\x" gercekten
+# iki farkli yoldur, dolayisiyla beklenti de farkli olmali.
+if os.path.normcase("A") != os.path.normcase("a"):
+    atlandi += 1
+    _yaz("  ATLA buyuk/kucuk harf ayni dosya (harf duyarli dosya sistemi)")
+else:
+    _gunluk_yaz("2026-08-30_harf.txt", "S14Model", _BELGE_YOLU.upper())
+    kontrol("buyuk/kucuk harf ayni dosyayi ayirmiyor",
+            kayitlar.belge_durumu(_kayit("2026-08-30_harf.txt"))["durum"]
+            == kayitlar.DURUM_ACIK)
 
 # --- 2) KAPALI ----------------------------------------------------------
 App.closeDocument(_yeniden.Name)
