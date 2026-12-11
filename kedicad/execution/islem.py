@@ -706,12 +706,32 @@ def _font_bul(font: str = "") -> str:
     if font and os.path.isfile(font):
         return font
     dizinler = [os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"),
-                "/usr/share/fonts/truetype/dejavu", "/Library/Fonts"]
+                "/usr/share/fonts/truetype/dejavu", "/Library/Fonts",
+                "/System/Library/Fonts"]
+    # XDG font directory (Linux user fonts)
+    _xdg = os.environ.get("XDG_DATA_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "share")
+    dizinler.append(os.path.join(_xdg, "fonts"))
     for d in dizinler:
         for ad in _FONT_ADAYLARI:
             yol = os.path.join(d, ad)
             if os.path.isfile(yol):
                 return yol
+    # POSIX fallback: fontconfig knows where the distro put it (paths vary:
+    # /usr/share/fonts/TTF, /usr/share/fonts/dejavu, /usr/local/share/fonts).
+    try:
+        import shutil
+        import subprocess
+        if shutil.which("fc-match"):
+            s = subprocess.run(
+                ["fc-match", "-f", "%{file}", "DejaVu Sans"],
+                capture_output=True, text=True, timeout=10,
+            )
+            yol = (s.stdout or "").strip()
+            if yol and os.path.isfile(yol):
+                return yol
+    except Exception:                                            # noqa: BLE001
+        pass
     return ""
 
 
