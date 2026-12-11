@@ -104,6 +104,8 @@ class ClaudeProcess(QtCore.QObject):
     # -- internal events ---------------------------------------------------
 
     def _ortam(self) -> QtCore.QProcessEnvironment:
+        from .. import config, gecidevi, saglayicilar
+
         o = QtCore.QProcessEnvironment.systemEnvironment()
         # FreeCAD injects these into its own environment and they leak into
         # every child process. Harmless for claude.exe today, but they get in
@@ -117,6 +119,18 @@ class ClaudeProcess(QtCore.QObject):
         # --append-system-prompt-file, see transport._argv.
         o.insert("CLAUDE_CODE_DISABLE_CLAUDE_MDS", "1")
         o.insert("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "1")
+
+        # WHICH SERVICE ANSWERS. Claude and any base URL the user exported
+        # need nothing here; every other provider is reached through the
+        # local Anthropic-format gateway (gecidevi.py).
+        kimlik, model = config.saglayici_secimi()
+        if saglayicilar.gecidevi_mi(kimlik):
+            base, token = gecidevi.hazirla()
+            o.insert("ANTHROPIC_BASE_URL", base)
+            o.insert("ANTHROPIC_AUTH_TOKEN", token)
+            # A gateway credential replaces the Anthropic one: leaving an
+            # API key in the environment would silently bill it instead.
+            o.remove("ANTHROPIC_API_KEY")
         return o
 
     def _stdout_geldi(self) -> None:

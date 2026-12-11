@@ -107,6 +107,47 @@ Then describe what you want:
 | **History** | Resume a past chat |
 | **Fast / Deep** | How much the model thinks |
 
+## Choosing the model
+
+The model box in the panel lists **provider · model**, and the choice is
+remembered per install:
+
+| Provider | Reached through | Needs |
+| --- | --- | --- |
+| **Claude** | the Claude Code subscription, unchanged | `claude` signed in |
+| **GitHub Copilot** | local gateway (LiteLLM) | the GitHub sign-in already on the machine |
+| **OpenCode Go** | local gateway (LiteLLM) | an OpenCode Console API key (`OPENCODE_API_KEY`) |
+| **DeepSeek** | local gateway (LiteLLM) | `DEEPSEEK_API_KEY` |
+| **OpenRouter** | local gateway (LiteLLM) | `OPENROUTER_API_KEY` |
+
+The Claude Code CLI only speaks the Anthropic API, so everything except Claude
+goes through a local Anthropic-format gateway (LiteLLM) that the addon starts
+on demand and stops when FreeCAD exits. Nothing leaves the machine except the
+model request itself.
+
+**Installing the gateway.** The first time a non-Claude provider is used, the
+addon looks for `litellm` on `PATH`, then `uvx`, then `uv`. If none is present:
+
+```bash
+pip install "litellm[proxy]"      # or install uv
+```
+
+`KEDICAD_LITELLM=/path/to/litellm` pins a specific executable.
+
+**Keys.** Paste them from **KediCAD → Model API key…** (stored `0600` in the
+addon's user-data folder, not in `user.cfg`), or export the environment
+variable. Copilot needs no key: the addon reuses the GitHub sign-in that
+opencode or LiteLLM already has, or a folder pointed at by
+`GITHUB_COPILOT_TOKEN_DIR`.
+
+**Which models.** The list is curated in `kedicad/saglayicilar.py`. Providers
+add models faster than an addon release; set `ProviderModel` in
+`user.cfg` (`provider|model-id`) to use one that is not in the list.
+
+**Fast / Deep** still controls how much the model thinks, where the provider
+supports it. Token and cost figures come from whatever the provider reports;
+through a gateway they can be incomplete.
+
 ## Privacy
 
 KediCAD itself makes no network connections and collects no telemetry. The only

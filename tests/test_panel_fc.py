@@ -92,6 +92,7 @@ app = (QtWidgets.QApplication.instance()
 _yaz("QApplication: %s" % type(app).__name__)
 
 from kedicad import config
+from kedicad import saglayicilar as _sg
 from kedicad import log as _log
 from kedicad.ui.code_card import CodeCard
 from kedicad.ui.dock import SaranEtiket
@@ -893,7 +894,10 @@ try:
     kontrol("karsilama en fazla iki satir", len(_satir) <= 2, _satir)
     kontrol("karsilama kisa (<160 karakter)", len(_metin) < 160, len(_metin))
     kontrol("yine de ne yazacagini soyluyor", "cube" in _metin, _metin)
-    kontrol("model adi duruyor", config.model() in _metin, _metin)
+    # The greeting names the SELECTION ("Claude · Opus", "Copilot · GPT-5.5"),
+    # not the bare model id, now that a provider can be chosen.
+    kontrol("model adi duruyor",
+            _sg.model_etiketi(*config.saglayici_secimi()) in _metin, _metin)
 except Exception as e:                                           # noqa: BLE001
     atla("karsilama", str(e)[:150])
 

@@ -4,6 +4,7 @@ FreeCAD settings are read/written with `App.ParamGet(...)` and persist in
 user.cfg; we do not invent a separate settings file. Keys:
 
     Model            "opus" | "sonnet"              chosen in the panel, see MODELLER
+    ProviderModel    "provider|model"               which service answers (see saglayicilar.py)
     Efor             "" | "low"                     amount of thinking, see EFORLAR
     Timeout          seconds — NOT total time, SILENCE time (see below)
     Debug            verbose logging
@@ -24,6 +25,7 @@ setting comes back.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -31,6 +33,10 @@ YOL = "User parameter:BaseApp/Preferences/Mod/KediCAD"
 
 VARSAYILAN = {
     "Model": "opus",
+    # Which service answers, as "provider|model" (saglayicilar.py). Empty
+    # means the Claude subscription with `Model` above — the behaviour
+    # before providers existed.
+    "ProviderModel": "",
     # Amount of thinking. Empty = CLI default (the slowest level measured).
     # We do NOT change the default: the speed gain was measured, the
     # QUALITY loss was not. The user picks it in the panel; once quality is
@@ -265,6 +271,83 @@ def model() -> str:
 
 def modeli_ayarla(ad: str) -> None:
     yaz("Model", ad)
+
+
+def saglayici_secimi() -> tuple[str, str]:
+    """(provider id, model id) currently selected.
+
+    An empty ProviderModel means "Claude with the `Model` setting" -- the
+    behaviour before providers existed, so an existing user.cfg keeps
+    working untouched.
+    """
+    from . import saglayicilar
+
+    kod = metin("ProviderModel")
+    if not kod:
+        return "anthropic", model()
+    kimlik, secili = saglayicilar.secim_coz(kod)
+    s = saglayicilar.bul(kimlik)
+    if s.tur == "anthropic":
+        # The Claude path stays authoritative in `Model`, so a stale stored
+        # id can never shadow the panel's choice.
+        return s.kimlik, model()
+    return s.kimlik, saglayicilar.gecerli_model(s, secili)
+
+
+def saglayici_ayarla(kimlik: str, secili: str) -> None:
+    from . import saglayicilar
+
+    s = saglayicilar.bul(kimlik)
+    if s.tur == "anthropic":
+        modeli_ayarla(secili)
+        yaz("ProviderModel", "")
+        return
+    yaz("ProviderModel", saglayicilar.secim_kodu(s.kimlik, secili))
+
+
+def _kimlik_dosyasi() -> Path:
+    """Where provider API keys live.
+
+    NOT user.cfg: that file is readable by other tools and gets backed up,
+    and a key is a secret. 0600 in the addon's own user-data folder.
+    """
+    return veri_dizini() / "credentials.json"
+
+
+def anahtar(kimlik: str) -> str:
+    """API key for a provider: the environment first, then credentials.json."""
+    from . import saglayicilar
+
+    ortam = saglayicilar.bul(kimlik).anahtar_ortami
+    if ortam:
+        deger = os.environ.get(ortam, "").strip()
+        if deger:
+            return deger
+    try:
+        veri = json.loads(_kimlik_dosyasi().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return str(veri.get(kimlik, "")).strip()
+
+
+def anahtar_yaz(kimlik: str, deger: str) -> None:
+    """Store (or clear, with an empty value) a provider API key."""
+    d = _kimlik_dosyasi()
+    try:
+        veri = json.loads(d.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        veri = {}
+    deger = (deger or "").strip()
+    if deger:
+        veri[kimlik] = deger
+    else:
+        veri.pop(kimlik, None)
+    d.parent.mkdir(parents=True, exist_ok=True)
+    d.write_text(json.dumps(veri, indent=2), encoding="utf-8")
+    try:
+        os.chmod(d, 0o600)
+    except OSError:
+        pass
 
 
 def efor() -> str:

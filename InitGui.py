@@ -80,6 +80,7 @@ class KediCADWorkbench(Workbench):  # noqa: F821  (injected by FreeCAD)
         self.appendToolbar("KediCAD", list(commands.ARAC_CUBUGU))
         self.appendMenu("KediCAD", list(commands.ARAC_CUBUGU)
                         + ["Separator", "KediCAD_ShowEverywhere",
+                           "KediCAD_ProviderKey",
                            "KediCAD_WithdrawConsent"])
 
     def Activated(self):
