@@ -841,7 +841,13 @@ class KediCADPanel(QtWidgets.QWidget):
         try:
             os.startfile(str(klasor))          # noqa: S606  (Windows)
         except Exception:
-            subprocess.Popen(["explorer", str(klasor)])
+            import sys
+            if sys.platform == "darwin":
+                subprocess.Popen(["open", str(klasor)])
+            elif os.name == "nt":
+                subprocess.Popen(["explorer", str(klasor)])
+            else:
+                subprocess.Popen(["xdg-open", str(klasor)])
 
     def _kayitlari_ac(self) -> None:
         """The library: lists old chats and RESUMES the chosen one.
