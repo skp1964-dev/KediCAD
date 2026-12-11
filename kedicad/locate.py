@@ -60,6 +60,9 @@ def _adaylar() -> list[Path]:
         if p.suffix.lower() == ".exe":
             a.append(p)
         else:
+            # POSIX: the `claude` on PATH IS the executable (a script or a
+            # symlink to the native install) -- there is no .exe sibling.
+            a.append(p)
             a.append(p.with_suffix(".exe"))
             # the npm shim usually sits next to node_modules
             a.append(p.parent / "node_modules" / "@anthropic-ai"
