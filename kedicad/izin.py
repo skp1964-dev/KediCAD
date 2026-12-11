@@ -28,6 +28,25 @@ from . import config
 
 SERVIS = "Anthropic, through the Claude Code CLI installed on this computer"
 
+
+def servis_adi() -> str:
+    """WHO the data goes to, named exactly.
+
+    The consent text used to name Anthropic unconditionally. Now that another
+    provider can answer (Copilot, OpenCode Go, DeepSeek, OpenRouter), naming
+    the wrong company would be worse than not asking at all -- so the name is
+    derived from the selection, and switching provider changes the signature
+    below, which makes the question come back.
+    """
+    from . import saglayicilar
+
+    kimlik, model = config.saglayici_secimi()
+    s = saglayicilar.bul(kimlik)
+    if s.tur == "anthropic":
+        return SERVIS
+    return (f"{s.ad}, through a local gateway (LiteLLM) on this computer, "
+            f"model {model}")
+
 # EVERY kind of data that leaves the machine. Derived from the code, not from
 # memory: conversation.gonder (request + serializer.belge_metni), gorunum
 # (screenshots) and the automatic turn after a run (output, errors,
@@ -52,7 +71,7 @@ GONDERILMEYENLER = (
 
 def imza() -> str:
     """Short hash of the exact service + data kinds the user agrees to."""
-    metin = SERVIS + "\n" + "\n".join(VERI_TURLERI)
+    metin = servis_adi() + "\n" + "\n".join(VERI_TURLERI)
     return hashlib.sha256(metin.encode("utf-8")).hexdigest()[:16]
 
 
@@ -73,7 +92,7 @@ def soru_metni() -> str:
     satirlar = [
         "KediCAD sends your requests to an AI service so it can answer them.",
         "",
-        "Service: " + SERVIS + ".",
+        "Service: " + servis_adi() + ".",
         "",
         "What is sent:",
     ]
