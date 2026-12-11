@@ -2,7 +2,8 @@
 
 **An AI assistant that lives inside FreeCAD — and measures its work instead of guessing.**
 
-> **Windows only (10 / 11) for now.** macOS and Linux are not supported yet
+> **Windows 10 / 11, Linux and macOS.** Linux works via `install.sh` and finds
+> `claude` on `PATH`; macOS is expected to work but is not verified yet
 > ([#1](https://github.com/furkanbulus123/KediCAD/issues/1)).
 
 https://github.com/user-attachments/assets/2cfa3f8e-b67b-40ed-ae7c-c576d6d24644
@@ -37,8 +38,8 @@ Nothing is exported, nothing is lost, and every AI step is one `Ctrl+Z` away.
 
 ## Requirements
 
-- **Windows 10 / 11 only** — macOS and Linux are not supported yet
-- [FreeCAD 1.1](https://www.freecad.org/downloads.php) (1.0 and older will not work)
+- Windows 10 / 11, Linux, or macOS (Linux/macOS support is new — see below)
+- [FreeCAD 1.1](https://www.freecad.org/downloads.php) or newer (1.0 and older will not work)
 - [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code), signed in with a Claude Pro or Max plan
 
 > If `ANTHROPIC_API_KEY` is set, the CLI bills that API key instead of your
@@ -46,15 +47,42 @@ Nothing is exported, nothing is lost, and every AI step is one `Ctrl+Z` away.
 
 ## Install
 
+Windows:
+
 ```powershell
 git clone https://github.com/furkanbulus123/KediCAD.git
 cd KediCAD
 .\install.ps1
 ```
 
+Linux / macOS:
+
+```bash
+git clone https://github.com/furkanbulus123/KediCAD.git
+cd KediCAD
+./install.sh
+```
+
 The script finds FreeCAD, checks the `claude` command and links the folder into
 FreeCAD's `Mod` directory. No admin rights needed. Restart FreeCAD and pick
 **KediCAD** from the workbench list.
+
+On Linux/macOS, if FreeCAD is not on `PATH` (AppImage, custom build), point the
+installer at it:
+
+```bash
+./install.sh --freecad-cmd /path/to/FreeCAD.AppImage
+```
+
+### Linux / macOS notes
+
+- The installer asks FreeCAD itself where its `Mod` folder is, so the
+  version-stamped user directory (`v1-1`, `v27-1`, …) is handled automatically.
+- `claude` is found on `PATH` (the native installer and the npm shim both work).
+  If yours lives elsewhere, set the full path in
+  **Edit → Preferences → KediCAD → claude.exe path**.
+- Tested on Ubuntu with the FreeCAD AppImage (27.1 dev build, Python 3.13).
+  macOS is expected to work but is not verified yet.
 
 ## Usage
 
