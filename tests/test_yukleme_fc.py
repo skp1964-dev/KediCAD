@@ -252,8 +252,16 @@ try:
         kontrol("model araclari hala kapali (--tools '')",
                 _argv[_argv.index("--tools") + 1] == "")
         _brief = _argv[_argv.index("--append-system-prompt-file") + 1]
-        kontrol("brief dosya olarak veriliyor ve var",
-                _os.path.isfile(_brief) and _brief.endswith("CLAUDE.md"), _brief)
+        kontrol("sistem promptu DOSYA olarak veriliyor ve var",
+                _os.path.isfile(_brief), _brief)
+        with open(_brief, encoding="utf-8") as _sf:
+            _sp = _sf.read()
+        # The CLI cannot take --append-system-prompt AND -file together
+        # (claude 2.1.126), so the guide and the contract share one file.
+        kontrol("brief ve sozlesme AYNI dosyada",
+                "FreeCAD" in _sp and len(_sp) > 28000, len(_sp))
+        kontrol("ayri --append-system-prompt YOK",
+                "--append-system-prompt" not in _argv)
         _ortam = _t._proc._ortam()
         kontrol("CLAUDE.md otomatik yukleme kapali",
                 _ortam.value("CLAUDE_CODE_DISABLE_CLAUDE_MDS") == "1")

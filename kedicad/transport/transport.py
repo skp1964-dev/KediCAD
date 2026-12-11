@@ -757,6 +757,31 @@ def _brief_yolu():
     return config.calisma_dizini() / "CLAUDE.md"
 
 
+def _sistem_dosyasi():
+    """The FULL system prompt — guide + contract — as ONE file.
+
+    Two constraints collide and this is the only shape that satisfies both:
+
+      * the CLI refuses `--append-system-prompt` together with
+        `--append-system-prompt-file` ("Cannot use both", measured with
+        claude 2.1.126);
+      * the contract alone is ~27k characters, which is what makes Windows
+        hit its ~32k command-line limit if it is passed as an argument
+        (measured: 32 000 characters works, 40 000 does not start at all).
+
+    So both go into a short-lived file in the addon's own temp folder
+    (config.gecici_dizini — private to the user, never a shared /tmp).
+    """
+    hedef = config.gecici_dizini() / "system_prompt.md"
+    try:
+        brief = _brief_yolu().read_text(encoding="utf-8")
+    except OSError:
+        brief = ""
+    hedef.write_text(brief + "\n\n---\n\n" + SISTEM_SOZLESMESI,
+                     encoding="utf-8")
+    return hedef
+
+
 @dataclass
 class TurSonucu:
     oturum: str = ""
@@ -1077,10 +1102,12 @@ class KaliciTransport(ClaudeTransport):
             #   auto-discovery — so our own brief is passed explicitly:
             "--strict-mcp-config",
             "--setting-sources", "project",
-            "--append-system-prompt-file", str(_brief_yolu()),
-            # The contract is ~27k characters; with the brief that would pass
-            # Windows' ~32k command-line limit — the brief goes as a FILE.
-            "--append-system-prompt", SISTEM_SOZLESMESI,
+            # ONE file for the whole system prompt: guide + contract. The CLI
+            # rejects --append-system-prompt together with
+            # --append-system-prompt-file, and the contract as an argument is
+            # what makes Windows hit its ~32k command-line limit.
+            # See _sistem_dosyasi().
+            "--append-system-prompt-file", str(_sistem_dosyasi()),
         ]
         # AMOUNT OF THINKING. 91-94% of the latency is thinking (measured, see
         # config.EFORLAR). Empty string = the flag is not passed at all, the
